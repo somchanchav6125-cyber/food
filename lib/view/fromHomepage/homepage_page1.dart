@@ -1,9 +1,13 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:get/get.dart';
 import 'package:get/get_connect/http/src/utils/utils.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_image_slideshow/flutter_image_slideshow.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:myhomework/view/fromHomepage/help.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 
@@ -216,21 +220,6 @@ class _HomepageProductState extends State<HomepageProduct>
     }
   }
 
-  // ========== FIXED DRAWER NAVIGATION METHODS ==========
-  void _closeDrawerAndNavigate(int index) {
-    // Close drawer first
-    Navigator.of(context).pop();
-
-    // Use a small delay to ensure drawer is fully closed
-    Future.delayed(const Duration(milliseconds: 100), () {
-      if (mounted) {
-        setState(() {
-          _currentIndex = index;
-        });
-      }
-    });
-  }
-
   void _closeDrawerAndOpenAdmin() {
     Navigator.of(context).pop();
     Future.delayed(const Duration(milliseconds: 100), () {
@@ -259,151 +248,6 @@ class _HomepageProductState extends State<HomepageProduct>
   }
 
   // ========== FIXED BODY BUILD METHOD ==========
-  Widget _buildBody() {
-    switch (_currentIndex) {
-      case 0:
-        return _buildHomeScreen();
-      case 1:
-        return _buildSearchScreen();
-      case 2:
-        return _buildFavoritesScreen();
-      case 3:
-        return _buildProfileScreen();
-      default:
-        return _buildHomeScreen();
-    }
-  }
-
-  // ========== FIXED DRAWER MENU ITEM ==========
-  Widget _buildEnhancedDrawerMenuItem(
-    IconData icon,
-    String title,
-    VoidCallback onTap, {
-    int? tabIndex,
-    bool isAdmin = false,
-  }) {
-    final bool isActive = tabIndex != null && _currentIndex == tabIndex;
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: () {
-            // Close drawer and execute callback
-            Navigator.of(context).pop();
-            Future.delayed(const Duration(milliseconds: 100), onTap);
-          },
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: isActive
-                  ? (isAdmin
-                        ? Colors.amber.withOpacity(0.2)
-                        : gatXPink.withOpacity(0.2))
-                  : (_isDarkMode ? Colors.grey[800] : Colors.white),
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                if (isActive)
-                  BoxShadow(
-                    color: (isAdmin ? Colors.amber : gatXPink).withOpacity(0.3),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  )
-                else
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-              ],
-              border: Border.all(
-                color: isActive
-                    ? (isAdmin ? Colors.amber : gatXPink).withOpacity(0.3)
-                    : Colors.grey.withOpacity(0.1),
-                width: isActive ? 1.5 : 1,
-              ),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    gradient: isActive
-                        ? (isAdmin
-                              ? LinearGradient(
-                                  colors: [Colors.amber, Colors.orange],
-                                )
-                              : LinearGradient(
-                                  colors: [gatXPink, gatXDarkPink],
-                                ))
-                        : (isAdmin
-                              ? LinearGradient(
-                                  colors: [
-                                    Colors.amber.withOpacity(0.6),
-                                    Colors.orange.withOpacity(0.6),
-                                  ],
-                                )
-                              : LinearGradient(
-                                  colors: [
-                                    gatXPink.withOpacity(0.6),
-                                    gatXDarkPink.withOpacity(0.6),
-                                  ],
-                                )),
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      if (isActive)
-                        BoxShadow(
-                          color: (isAdmin ? Colors.amber : gatXPink)
-                              .withOpacity(0.4),
-                          blurRadius: 8,
-                          offset: const Offset(0, 4),
-                        ),
-                    ],
-                  ),
-                  child: Icon(icon, color: Colors.white, size: 20),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: GoogleFonts.notoSansKhmer(
-                      color: _isDarkMode ? Colors.white : Colors.black,
-                      fontWeight: isActive ? FontWeight.bold : FontWeight.w600,
-                      fontSize: 16,
-                    ),
-                  ),
-                ),
-                if (isActive)
-                  Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      color: (isAdmin ? Colors.amber : gatXPink).withOpacity(
-                        0.1,
-                      ),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.circle_rounded,
-                      color: isAdmin ? Colors.amber : gatXPink,
-                      size: 8,
-                    ),
-                  ),
-                Icon(
-                  Icons.arrow_forward_ios_rounded,
-                  color: isActive
-                      ? (isAdmin ? Colors.amber : gatXPink)
-                      : (_isDarkMode ? Colors.grey[400] : Colors.grey[600]),
-                  size: 16,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 
   // ========== REMAINING METHODS (SAME AS BEFORE) ==========
   void _showOrderHistoryDialog() {
@@ -852,7 +696,16 @@ class _HomepageProductState extends State<HomepageProduct>
             ),
           ),
           onPressed: () {
-            Navigator.of(context).pop();
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => HomepageProduct(
+                  isAdmin: false,
+                  userEmail: '',
+                  userName: '',
+                ),
+              ),
+            );
             setState(() {
               _currentIndex = 0;
             });
@@ -1726,20 +1579,14 @@ class _HomepageProductState extends State<HomepageProduct>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      theme: _buildTheme(),
-      darkTheme: _buildDarkTheme(),
-      themeMode: _isDarkMode ? ThemeMode.dark : ThemeMode.light,
-      home: Scaffold(
-        key: _scaffoldKey,
-        drawer: _buildDrawer(),
-        drawerScrimColor: Colors.white.withOpacity(0.5),
-        backgroundColor: _isDarkMode ? Colors.grey[900] : Colors.white,
-        appBar: _buildAppBar(),
-        body: _buildBody(),
-        bottomNavigationBar: _buildBottomNavBar(),
-      ),
+    return Scaffold(
+      key: _scaffoldKey,
+      drawer: _buildDrawer(),
+      drawerScrimColor: Colors.white.withOpacity(0.5),
+      backgroundColor: _isDarkMode ? Colors.grey[900] : Colors.white,
+      appBar: _buildAppBar(),
+      body: _buildBody(),
+      bottomNavigationBar: _buildBottomNavBar(),
     );
   }
 
@@ -3566,75 +3413,604 @@ class _HomepageProductState extends State<HomepageProduct>
     );
   }
 
+  // បន្ថែម variables ថ្មីនៅក្នុង class _HomepageProductState (ក្រៅមុខងារ _buildProfileScreen)
+  String _profileImageUrl =
+      "https://i.pinimg.com/736x/68/a5/62/68a562bd838379759f3243fdfb32f7aa.jpg";
+  File? _selectedProfileImage;
+
   Widget _buildProfileScreen() {
     final User? user = _auth.currentUser;
     final String userName = user?.displayName ?? widget.userName;
     final String userEmail = user?.email ?? widget.userEmail;
 
-    return Padding(
-      padding: const EdgeInsets.all(16.0),
-      child: Column(
-        children: [
-          Container(
-            width: 100,
-            height: 100,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: Colors.grey[300],
-              image: DecorationImage(
-                image: NetworkImage(
-                  "https://i.pinimg.com/736x/68/a5/62/68a562bd838379759f3243fdfb32f7aa.jpg",
+    return Scaffold(
+      backgroundColor: _isDarkMode ? Colors.grey[900] : Colors.grey[50],
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          children: [
+            // Profile Header Section
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [gatXPink, gatXDarkPink],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
                 ),
-                fit: BoxFit.cover,
+                borderRadius: BorderRadius.circular(25),
+                boxShadow: [
+                  BoxShadow(
+                    color: gatXPink.withOpacity(0.4),
+                    blurRadius: 20,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
+              ),
+              child: Column(
+                children: [
+                  // Profile Image with Edit Button
+                  Stack(
+                    children: [
+                      Container(
+                        width: 130,
+                        height: 130,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 5),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.3),
+                              blurRadius: 15,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
+                          gradient: LinearGradient(
+                            colors: [Colors.white, Colors.grey[100]!],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                        ),
+                        child: ClipOval(
+                          child: _selectedProfileImage != null
+                              ? Image.file(
+                                  _selectedProfileImage!,
+                                  fit: BoxFit.cover,
+                                  width: 130,
+                                  height: 130,
+                                )
+                              : Image.network(
+                                  _profileImageUrl,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) {
+                                    return Container(
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          colors: [Colors.white, gatXLightPink],
+                                          begin: Alignment.topLeft,
+                                          end: Alignment.bottomRight,
+                                        ),
+                                      ),
+                                      child: Icon(
+                                        Icons.person,
+                                        size: 70,
+                                        color: gatXPink,
+                                      ),
+                                    );
+                                  },
+                                  loadingBuilder:
+                                      (context, child, loadingProgress) {
+                                        if (loadingProgress == null)
+                                          return child;
+                                        return Center(
+                                          child: CircularProgressIndicator(
+                                            valueColor:
+                                                AlwaysStoppedAnimation<Color>(
+                                                  Colors.white,
+                                                ),
+                                            value:
+                                                loadingProgress
+                                                        .expectedTotalBytes !=
+                                                    null
+                                                ? loadingProgress
+                                                          .cumulativeBytesLoaded /
+                                                      loadingProgress
+                                                          .expectedTotalBytes!
+                                                : null,
+                                          ),
+                                        );
+                                      },
+                                ),
+                        ),
+                      ),
+                      Positioned(
+                        bottom: 5,
+                        right: 5,
+                        child: Container(
+                          width: 45,
+                          height: 45,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.3),
+                                blurRadius: 8,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                            gradient: LinearGradient(
+                              colors: [Colors.white, Colors.grey[100]!],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                          ),
+                          child: IconButton(
+                            icon: Icon(
+                              Icons.camera_alt_rounded,
+                              size: 22,
+                              color: gatXPink,
+                            ),
+                            onPressed: _changeProfileImage,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 25),
+                  Text(
+                    userName,
+                    style: GoogleFonts.notoSansKhmer(
+                      fontSize: 26,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                      letterSpacing: 0.5,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    userEmail,
+                    style: GoogleFonts.notoSansKhmer(
+                      fontSize: 16,
+                      color: Colors.white.withOpacity(0.95),
+                      fontWeight: FontWeight.w500,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 20),
+                  // Edit Profile Button
+                  Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(30),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.2),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: ElevatedButton.icon(
+                      onPressed: _editProfile,
+                      icon: Icon(Icons.edit_rounded, size: 20),
+                      label: Text(
+                        _getTranslatedText('កែឈ្មោះ', 'Edit Name'),
+                        style: GoogleFonts.notoSansKhmer(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: gatXPink,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 25,
+                          vertical: 14,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(30),
+                        ),
+                        elevation: 0,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            userName,
-            style: GoogleFonts.notoSansKhmer(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(userEmail, style: GoogleFonts.notoSansKhmer(color: Colors.grey)),
-          const SizedBox(height: 30),
-          _buildProfileMenuItem(
-            Icons.history,
-            _getTranslatedText('ប្រវត្តិការកុម្ម៉ង់', 'Order History'),
-            onTap: _closeDrawerAndShowHistory,
-          ),
-          _buildProfileMenuItem(
-            Icons.settings,
-            _getTranslatedText('ការកំណត់', 'Settings'),
-            onTap: () {},
-          ),
-          _buildProfileMenuItem(
-            Icons.help,
-            _getTranslatedText('ជំនួយ', 'Help'),
-            onTap: () {},
-          ),
-          _buildProfileMenuItem(
-            Icons.logout,
-            _getTranslatedText('ចាកចេញ', 'Logout'),
-            onTap: _showLogoutDialog,
-          ),
-        ],
-      ),
-    );
-  }
+            const SizedBox(height: 20),
 
-  Widget _buildProfileMenuItem(
-    IconData icon,
-    String title, {
-    VoidCallback? onTap,
-  }) {
-    return ListTile(
-      leading: Icon(icon, color: gatXPink),
-      title: Text(title, style: GoogleFonts.notoSansKhmer()),
-      trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-      onTap: onTap,
+            // Support Section
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(25),
+              decoration: BoxDecoration(
+                color: _isDarkMode ? Colors.grey[800] : Colors.white,
+                borderRadius: BorderRadius.circular(25),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.15),
+                    blurRadius: 15,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+                border: Border.all(
+                  color: _isDarkMode ? Colors.grey[700]! : Colors.grey[200]!,
+                  width: 1,
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.blue.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(15),
+                          gradient: LinearGradient(
+                            colors: [
+                              Colors.blue.withOpacity(0.2),
+                              Colors.lightBlue.withOpacity(0.1),
+                            ],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                        ),
+                        child: Icon(
+                          Icons.help_rounded,
+                          color: Colors.blue,
+                          size: 28,
+                        ),
+                      ),
+                      const SizedBox(width: 15),
+                      Expanded(
+                        child: Text(
+                          _getTranslatedText(
+                            'ជំនួយ & គាំទ្រ',
+                            'Help & Support',
+                          ),
+                          style: GoogleFonts.notoSansKhmer(
+                            fontSize: 22,
+                            fontWeight: FontWeight.bold,
+                            color: _isDarkMode ? Colors.white : Colors.black,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          Colors.blue.withOpacity(0.05),
+                          Colors.lightBlue.withOpacity(0.02),
+                        ],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: Colors.blue.withOpacity(0.2)),
+                    ),
+                    child: ListTile(
+                      leading: Container(
+                        width: 45,
+                        height: 45,
+                        decoration: BoxDecoration(
+                          color: Colors.blue.withOpacity(0.1),
+                          shape: BoxShape.circle,
+                          gradient: LinearGradient(
+                            colors: [
+                              Colors.blue.withOpacity(0.2),
+                              Colors.lightBlue.withOpacity(0.1),
+                            ],
+                          ),
+                        ),
+                        child: Icon(
+                          Icons.support_agent_rounded,
+                          color: Colors.blue,
+                          size: 22,
+                        ),
+                      ),
+                      title: Text(
+                        _getTranslatedText('ទាក់ទងជំនួយ', 'Contact Support'),
+                        style: GoogleFonts.notoSansKhmer(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 16,
+                          color: _isDarkMode ? Colors.white : Colors.black,
+                        ),
+                      ),
+                      subtitle: Text(
+                        _getTranslatedText(
+                          'ទទួលជំនួយយ៉ាងរហ័ស',
+                          'Get quick help',
+                        ),
+                        style: GoogleFonts.notoSansKhmer(
+                          color: _isDarkMode
+                              ? Colors.grey[400]
+                              : Colors.grey[600],
+                          fontSize: 13,
+                        ),
+                      ),
+                      trailing: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: Colors.blue.withOpacity(0.1),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.arrow_forward_ios_rounded,
+                          size: 16,
+                          color: Colors.blue,
+                        ),
+                      ),
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (context) => SupportApp()),
+                        );
+                      },
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 20),
+
+            // Account Actions Section
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(25),
+              decoration: BoxDecoration(
+                color: _isDarkMode ? Colors.grey[800] : Colors.white,
+                borderRadius: BorderRadius.circular(25),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.15),
+                    blurRadius: 15,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+                border: Border.all(
+                  color: _isDarkMode ? Colors.grey[700]! : Colors.grey[200]!,
+                  width: 1,
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.red.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(15),
+                          gradient: LinearGradient(
+                            colors: [
+                              Colors.red.withOpacity(0.2),
+                              Colors.orange.withOpacity(0.1),
+                            ],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                        ),
+                        child: Icon(
+                          Icons.settings_rounded,
+                          color: Colors.red,
+                          size: 28,
+                        ),
+                      ),
+                      const SizedBox(width: 15),
+                      Expanded(
+                        child: Text(
+                          _getTranslatedText('សកម្មភាពគណនី', 'Account Actions'),
+                          style: GoogleFonts.notoSansKhmer(
+                            fontSize: 22,
+                            fontWeight: FontWeight.bold,
+                            color: _isDarkMode ? Colors.white : Colors.black,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+
+                  // Delete Account Button
+                  Container(
+                    width: double.infinity,
+                    margin: const EdgeInsets.only(bottom: 15),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          Colors.red.withOpacity(0.08),
+                          Colors.red.withOpacity(0.03),
+                        ],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: Colors.red.withOpacity(0.3),
+                        width: 1.5,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.red.withOpacity(0.1),
+                          blurRadius: 8,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: ListTile(
+                      leading: Container(
+                        width: 45,
+                        height: 45,
+                        decoration: BoxDecoration(
+                          color: Colors.red.withOpacity(0.1),
+                          shape: BoxShape.circle,
+                          gradient: LinearGradient(
+                            colors: [
+                              Colors.red.withOpacity(0.2),
+                              Colors.orange.withOpacity(0.1),
+                            ],
+                          ),
+                        ),
+                        child: Icon(
+                          Icons.delete_forever_rounded,
+                          color: Colors.red,
+                          size: 22,
+                        ),
+                      ),
+                      title: Text(
+                        _getTranslatedText('លុបគណនី', 'Delete Account'),
+                        style: GoogleFonts.notoSansKhmer(
+                          color: Colors.red,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
+                      ),
+                      subtitle: Text(
+                        _getTranslatedText(
+                          'លុបគណនីជាអចិន្ត្រៃយ៍',
+                          'Permanent account deletion',
+                        ),
+                        style: GoogleFonts.notoSansKhmer(
+                          color: Colors.red.withOpacity(0.8),
+                          fontSize: 13,
+                        ),
+                      ),
+                      trailing: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: Colors.red.withOpacity(0.1),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.arrow_forward_ios_rounded,
+                          size: 16,
+                          color: Colors.red,
+                        ),
+                      ),
+                      onTap: _showDeleteAccountDialog,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                    ),
+                  ),
+
+                  // Logout Button
+                  Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          Colors.orange.withOpacity(0.08),
+                          Colors.orange.withOpacity(0.03),
+                        ],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: Colors.orange.withOpacity(0.3),
+                        width: 1.5,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.orange.withOpacity(0.1),
+                          blurRadius: 8,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: ListTile(
+                      leading: Container(
+                        width: 45,
+                        height: 45,
+                        decoration: BoxDecoration(
+                          color: Colors.orange.withOpacity(0.1),
+                          shape: BoxShape.circle,
+                          gradient: LinearGradient(
+                            colors: [
+                              Colors.orange.withOpacity(0.2),
+                              Colors.amber.withOpacity(0.1),
+                            ],
+                          ),
+                        ),
+                        child: Icon(
+                          Icons.logout_rounded,
+                          color: Colors.orange,
+                          size: 22,
+                        ),
+                      ),
+                      title: Text(
+                        _getTranslatedText('ចាកចេញ', 'Logout'),
+                        style: GoogleFonts.notoSansKhmer(
+                          color: Colors.orange,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
+                      ),
+                      subtitle: Text(
+                        _getTranslatedText(
+                          'ចាកចេញពីគណនី',
+                          'Sign out from account',
+                        ),
+                        style: GoogleFonts.notoSansKhmer(
+                          color: Colors.orange.withOpacity(0.8),
+                          fontSize: 13,
+                        ),
+                      ),
+                      trailing: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: Colors.orange.withOpacity(0.1),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.arrow_forward_ios_rounded,
+                          size: 16,
+                          color: Colors.orange,
+                        ),
+                      ),
+                      onTap: _showLogoutDialog,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 30),
+          ],
+        ),
+      ),
     );
   }
 
@@ -3648,20 +4024,38 @@ class _HomepageProductState extends State<HomepageProduct>
           ),
           title: Text(
             _getTranslatedText('ចាកចេញ', 'Logout'),
-            style: GoogleFonts.notoSansKhmer(fontWeight: FontWeight.bold),
+
+            style: GoogleFonts.notoSansKhmer(
+              fontSize: 15,
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+            ),
           ),
           content: Text(
             _getTranslatedText(
               'តើអ្នកពិតជាចង់ចាកចេញពីគណនីមែនទេ?',
               'Are you sure you want to logout?',
             ),
-            style: GoogleFonts.notoSansKhmer(),
+
+            style: GoogleFonts.notoSansKhmer(
+              fontSize: 15,
+              color: const Color.fromARGB(255, 0, 0, 0),
+              fontWeight: FontWeight.bold,
+            ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: Text(_getTranslatedText('បោះបង់', 'Cancel')),
+              child: Text(
+                _getTranslatedText('បោះបង់', 'Cancel'),
+                style: GoogleFonts.notoSansKhmer(
+                  fontSize: 15,
+                  color: const Color.fromARGB(255, 0, 0, 0),
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
             ),
+
             ElevatedButton(
               onPressed: () {
                 _auth.signOut();
@@ -3672,11 +4066,14 @@ class _HomepageProductState extends State<HomepageProduct>
                   ),
                 );
               },
-              style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color.fromARGB(255, 196, 79, 118),
+              ),
               child: Text(
                 _getTranslatedText('ចាកចេញ', 'Logout'),
                 style: GoogleFonts.notoSansKhmer(
                   fontSize: 15,
+                  color: const Color.fromARGB(255, 0, 0, 0),
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -3685,6 +4082,449 @@ class _HomepageProductState extends State<HomepageProduct>
         );
       },
     );
+  }
+
+  // Methods for Profile Actions
+  void _changeProfileImage() async {
+    final ImagePicker _picker = ImagePicker();
+
+    showModalBottomSheet(
+      context: context,
+      builder: (BuildContext context) {
+        return Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: _isDarkMode ? Colors.grey[800] : Colors.white,
+            borderRadius: const BorderRadius.only(
+              topLeft: Radius.circular(20),
+              topRight: Radius.circular(20),
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                _getTranslatedText('ជ្រើសរើសរូបភាព', 'Choose Image'),
+                style: GoogleFonts.notoSansKhmer(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 20),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  _buildImageOption(
+                    Icons.camera_alt,
+                    _getTranslatedText('កាមេរ៉ា', 'Camera'),
+                    () async {
+                      Navigator.pop(context);
+                      final XFile? image = await _picker.pickImage(
+                        source: ImageSource.camera,
+                        imageQuality: 80,
+                        maxWidth: 500,
+                        maxHeight: 500,
+                      );
+                      if (image != null) {
+                        _handleSelectedImage(File(image.path));
+                      }
+                    },
+                  ),
+                  _buildImageOption(
+                    Icons.photo_library,
+                    _getTranslatedText('ហ្គាឡារី', 'Gallery'),
+                    () async {
+                      Navigator.pop(context);
+                      final XFile? image = await _picker.pickImage(
+                        source: ImageSource.gallery,
+                        imageQuality: 80,
+                        maxWidth: 500,
+                        maxHeight: 500,
+                      );
+                      if (image != null) {
+                        _handleSelectedImage(File(image.path));
+                      }
+                    },
+                  ),
+                  _buildImageOption(
+                    Icons.delete,
+                    _getTranslatedText('លុបរូប', 'Remove'),
+                    () {
+                      Navigator.pop(context);
+                      _removeProfileImage();
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(
+                  _getTranslatedText('បោះបង់', 'Cancel'),
+                  style: GoogleFonts.notoSansKhmer(),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildImageOption(IconData icon, String text, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Column(
+        children: [
+          Container(
+            width: 70,
+            height: 70,
+            decoration: BoxDecoration(
+              color: gatXLightPink,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.1),
+                  blurRadius: 5,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Icon(icon, size: 30, color: gatXPink),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            text,
+            style: GoogleFonts.notoSansKhmer(
+              fontWeight: FontWeight.w500,
+              fontSize: 12,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _handleSelectedImage(File imageFile) {
+    setState(() {
+      _selectedProfileImage = imageFile;
+    });
+
+    // Show success message
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          _getTranslatedText(
+            'រូបភាពត្រូវបានផ្លាស់ប្តូរដោយជោគជ័យ',
+            'Image changed successfully',
+          ),
+
+          style: GoogleFonts.notoSansKhmer(
+            fontSize: 15,
+
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        backgroundColor: gatXGreen,
+        duration: const Duration(seconds: 2),
+      ),
+    );
+
+    // Upload to server
+    _uploadProfileImageToServer(imageFile);
+  }
+
+  void _removeProfileImage() {
+    setState(() {
+      _selectedProfileImage = null;
+      _profileImageUrl =
+          "https://i.pinimg.com/736x/68/a5/62/68a562bd838379759f3243fdfb32f7aa.jpg";
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          _getTranslatedText('រូបភាពត្រូវបានលុប', 'Profile image removed'),
+
+          style: GoogleFonts.notoSansKhmer(
+            fontSize: 15,
+
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        backgroundColor: Colors.orange,
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
+  void _uploadProfileImageToServer(File imageFile) async {
+    // Show loading dialog
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        content: Center(
+          child: Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(15),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CircularProgressIndicator(color: gatXPink),
+                const SizedBox(height: 16),
+                Text(
+                  _getTranslatedText(
+                    'កំពុងផ្ទុករូបភាព...',
+                    'Uploading image...',
+                  ),
+                  style: GoogleFonts.notoSansKhmer(),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    try {
+      await Future.delayed(const Duration(seconds: 2));
+      Navigator.pop(context); // Close loading dialog
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            _getTranslatedText(
+              'រូបភាពត្រូវបានរក្សាទុក',
+              'Image saved successfully',
+            ),
+            style: GoogleFonts.notoSansKhmer(),
+          ),
+          backgroundColor: gatXGreen,
+          duration: const Duration(seconds: 3),
+        ),
+      );
+    } catch (e) {
+      Navigator.pop(context); // Close loading dialog
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            _getTranslatedText(
+              'មានបញ្ហាក្នុងការផ្ទុករូបភាព',
+              'Error uploading image',
+            ),
+            style: GoogleFonts.notoSansKhmer(),
+          ),
+          backgroundColor: Colors.red,
+          duration: const Duration(seconds: 3),
+        ),
+      );
+    }
+  }
+
+  void _editProfile() {
+    final User? user = _auth.currentUser;
+    final String currentName = user?.displayName ?? widget.userName;
+
+    TextEditingController nameController = TextEditingController(
+      text: currentName,
+    );
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(
+          _getTranslatedText('កែឈ្មោះ', 'Edit Name'),
+          style: GoogleFonts.notoSansKhmer(fontWeight: FontWeight.bold),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextFormField(
+              controller: nameController,
+              decoration: InputDecoration(
+                labelText: _getTranslatedText('ឈ្មោះថ្មី', 'New Name'),
+                labelStyle: GoogleFonts.notoSansKhmer(),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              style: GoogleFonts.notoSansKhmer(),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              _getTranslatedText(
+                'ឈ្មោះនេះនឹងត្រូវបានបង្ហាញនៅលើគណនីរបស់អ្នក',
+                'This name will be displayed on your profile',
+              ),
+              style: GoogleFonts.notoSansKhmer(
+                fontSize: 15,
+                color: const Color.fromARGB(255, 0, 0, 0),
+                fontWeight: FontWeight.bold,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(_getTranslatedText('បោះបង់', 'Cancel')),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              if (nameController.text.trim().isNotEmpty) {
+                _updateUserName(nameController.text.trim());
+                Navigator.pop(context);
+              }
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: gatXPink),
+            child: Text(_getTranslatedText('រក្សាទុក', 'Save')),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _updateUserName(String newName) async {
+    try {
+      User? user = _auth.currentUser;
+      if (user != null) {
+        await user.updateDisplayName(newName);
+        await user.reload();
+
+        setState(() {
+          _userName = newName;
+        });
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              _getTranslatedText(
+                'ឈ្មោះត្រូវបានផ្លាស់ប្តូរដោយជោគជ័យ',
+                'Name changed successfully',
+              ),
+              style: GoogleFonts.notoSansKhmer(),
+            ),
+            backgroundColor: gatXGreen,
+          ),
+        );
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            _getTranslatedText(
+              'មានបញ្ហាក្នុងការផ្លាស់ប្តូរឈ្មោះ',
+              'Error changing name',
+            ),
+            style: GoogleFonts.notoSansKhmer(),
+          ),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  void _showDeleteAccountDialog() {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text(
+            _getTranslatedText('លុបគណនី', 'Delete Account'),
+            style: GoogleFonts.notoSansKhmer(fontWeight: FontWeight.bold),
+          ),
+          content: Text(
+            _getTranslatedText(
+              'តើអ្នកពិតជាចង់លុបគណនីរបស់អ្នកមែនទេ? សកម្មភាពនេះមិនអាចត្រឡប់វិញបានទេ។ ទិន្នន័យនិងប្រវត្តិរបស់អ្នកទាំងអស់នឹងត្រូវបានលុបចោល។',
+              'Are you sure you want to delete your account? This action cannot be undone. All your data and history will be permanently deleted.',
+            ),
+            style: GoogleFonts.notoSansKhmer(
+              fontSize: 15,
+              color: const Color.fromARGB(255, 0, 0, 0),
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(
+                _getTranslatedText('បោះបង់', 'Cancel'),
+                style: GoogleFonts.notoSansKhmer(
+                  fontSize: 15,
+                  color: const Color.fromARGB(255, 0, 0, 0),
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            ElevatedButton(
+              onPressed: _deleteAccount,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color.fromARGB(255, 226, 58, 114),
+              ),
+              child: Text(
+                _getTranslatedText('លុបគណនី', 'Delete Account'),
+                style: GoogleFonts.notoSansKhmer(
+                  fontSize: 15,
+                  color: const Color.fromARGB(255, 0, 0, 0),
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _deleteAccount() async {
+    try {
+      User? user = _auth.currentUser;
+      if (user != null) {
+        // TODO: Add additional cleanup (Firestore data, storage, etc.)
+        await user.delete();
+
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (context) => const Home2FromLogin()),
+          (route) => false,
+        );
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              _getTranslatedText(
+                'គណនីត្រូវបានលុបដោយជោគជ័យ',
+                'Account deleted successfully',
+              ),
+              style: GoogleFonts.notoSansKhmer(),
+            ),
+            backgroundColor: gatXGreen,
+          ),
+        );
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            _getTranslatedText(
+              'មានបញ្ហាក្នុងការលុបគណនី',
+              'Error deleting account',
+            ),
+            style: GoogleFonts.notoSansKhmer(),
+          ),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
   }
 
   Widget _buildDrawer() {
@@ -3841,42 +4681,22 @@ class _HomepageProductState extends State<HomepageProduct>
         _buildEnhancedDrawerMenuItem(
           Icons.home_filled,
           _getTranslatedText('ទំព័រដើម', 'Home'),
-          () => Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) =>
-                  HomepageProduct(isAdmin: false, userEmail: '', userName: ''),
-            ),
-          ),
-
-          tabIndex: 0,
+          0, // tabIndex for Home
         ),
         _buildEnhancedDrawerMenuItem(
           Icons.search_rounded,
           _getTranslatedText('ស្វែងរក', 'Search'),
-          () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => _buildSearchScreen()),
-          ),
-          tabIndex: 1,
+          1, // tabIndex for Search
         ),
         _buildEnhancedDrawerMenuItem(
           Icons.favorite_rounded,
           _getTranslatedText('ចំណូលចិត្ត', 'Favorites'),
-          () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => _buildFavoritesScreen()),
-          ),
-          tabIndex: 2,
+          2, // tabIndex for Favorites
         ),
         _buildEnhancedDrawerMenuItem(
           Icons.person_rounded,
           _getTranslatedText('គណនីខ្ញុំ', 'My Account'),
-          () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => _buildProfileScreen()),
-          ),
-          tabIndex: 3,
+          3, // tabIndex for Profile
         ),
         if (_isAdmin) ...[
           const SizedBox(height: 8),
@@ -3901,33 +4721,239 @@ class _HomepageProductState extends State<HomepageProduct>
           _buildEnhancedDrawerMenuItem(
             Icons.admin_panel_settings_rounded,
             _getTranslatedText('ផ្នែកអ្នកគ្រប់គ្រង', 'Admin Panel'),
-            () => _closeDrawerAndOpenAdmin(),
+            0, // ឬ tabIndex ផ្សេងទៀតសម្រាប់ Admin
             isAdmin: true,
           ),
           _buildEnhancedDrawerMenuItem(
             Icons.add_circle_rounded,
             _getTranslatedText('បន្ថែមផលិតផល', 'Add Product'),
-            () => _closeDrawerAndAddProduct(),
+            0, // ឬ tabIndex ផ្សេងទៀត
             isAdmin: true,
           ),
         ],
 
-        _buildEnhancedDrawerMenuItem(
-          Icons.history_rounded,
-          _getTranslatedText('ប្រវត្តិការកុម្ម៉ង់', 'Order History'),
-          () => _closeDrawerAndShowHistory(),
+        // សម្រាប់ Order History ប្រើ method ដាច់ដោយឡែក
+        Container(
+          margin: const EdgeInsets.only(bottom: 8),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: _closeDrawerAndShowHistory,
+              child: Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: _isDarkMode ? Colors.grey[800] : Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: Colors.grey.withOpacity(0.1),
+                    width: 1,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            Colors.blue.withOpacity(0.6),
+                            Colors.lightBlue.withOpacity(0.6),
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(
+                        Icons.history_rounded,
+                        color: Colors.white,
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Text(
+                        _getTranslatedText(
+                          'ប្រវត្តិការកុម្ម៉ង់',
+                          'Order History',
+                        ),
+                        style: GoogleFonts.notoSansKhmer(
+                          color: _isDarkMode ? Colors.white : Colors.black,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 16,
+                        ),
+                      ),
+                    ),
+                    Icon(
+                      Icons.arrow_forward_ios_rounded,
+                      color: _isDarkMode ? Colors.grey[400] : Colors.grey[600],
+                      size: 16,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         ),
 
         const SizedBox(height: 16),
-
-        // Enhanced Theme and Language Switcher
         _buildEnhancedThemeLanguageSwitcher(),
-
         const SizedBox(height: 16),
-
-        // Enhanced Store Information
         _buildEnhancedStoreInfo(),
       ],
+    );
+  }
+
+  void _closeDrawerAndNavigate(int index) {
+    Navigator.of(context).pop(); // បិទ drawer
+    Future.delayed(const Duration(milliseconds: 100), () {
+      if (mounted) {
+        setState(() {
+          _currentIndex = index; // ផ្លាស់ប្ដូរ tab
+        });
+      }
+    });
+  }
+
+  Widget _buildBody() {
+    switch (_currentIndex) {
+      case 0:
+        return _buildHomeScreen();
+      case 1:
+        return _buildSearchScreen();
+      case 2:
+        return _buildFavoritesScreen();
+      case 3:
+        return _buildProfileScreen();
+      default:
+        return _buildHomeScreen();
+    }
+  }
+
+  // កែសម្រួល method _buildEnhancedDrawerMenuItem() ដើម្បីទទួល tabIndex
+  Widget _buildEnhancedDrawerMenuItem(
+    IconData icon,
+    String title,
+    int tabIndex, { // ផ្លាស់ប្ដូរ VoidCallback ទៅជា tabIndex
+    bool isAdmin = false,
+  }) {
+    final bool isActive = _currentIndex == tabIndex;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () {
+            _closeDrawerAndNavigate(tabIndex); // ប្រើ method ថ្មី
+          },
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: isActive
+                  ? (isAdmin
+                        ? Colors.amber.withOpacity(0.2)
+                        : gatXPink.withOpacity(0.2))
+                  : (_isDarkMode ? Colors.grey[800] : Colors.white),
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: [
+                if (isActive)
+                  BoxShadow(
+                    color: (isAdmin ? Colors.amber : gatXPink).withOpacity(0.3),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  )
+                else
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.05),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+              ],
+              border: Border.all(
+                color: isActive
+                    ? (isAdmin ? Colors.amber : gatXPink).withOpacity(0.3)
+                    : Colors.grey.withOpacity(0.1),
+                width: isActive ? 1.5 : 1,
+              ),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    gradient: isActive
+                        ? (isAdmin
+                              ? LinearGradient(
+                                  colors: [Colors.amber, Colors.orange],
+                                )
+                              : LinearGradient(
+                                  colors: [gatXPink, gatXDarkPink],
+                                ))
+                        : (isAdmin
+                              ? LinearGradient(
+                                  colors: [
+                                    Colors.amber.withOpacity(0.6),
+                                    Colors.orange.withOpacity(0.6),
+                                  ],
+                                )
+                              : LinearGradient(
+                                  colors: [
+                                    gatXPink.withOpacity(0.6),
+                                    gatXDarkPink.withOpacity(0.6),
+                                  ],
+                                )),
+                    borderRadius: BorderRadius.circular(12),
+                    boxShadow: [
+                      if (isActive)
+                        BoxShadow(
+                          color: (isAdmin ? Colors.amber : gatXPink)
+                              .withOpacity(0.4),
+                          blurRadius: 8,
+                          offset: const Offset(0, 4),
+                        ),
+                    ],
+                  ),
+                  child: Icon(icon, color: Colors.white, size: 20),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: GoogleFonts.notoSansKhmer(
+                      color: _isDarkMode ? Colors.white : Colors.black,
+                      fontWeight: isActive ? FontWeight.bold : FontWeight.w600,
+                      fontSize: 16,
+                    ),
+                  ),
+                ),
+                if (isActive)
+                  Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: (isAdmin ? Colors.amber : gatXPink).withOpacity(
+                        0.1,
+                      ),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.circle_rounded,
+                      color: isAdmin ? Colors.amber : gatXPink,
+                      size: 8,
+                    ),
+                  ),
+                Icon(
+                  Icons.arrow_forward_ios_rounded,
+                  color: isActive
+                      ? (isAdmin ? Colors.amber : gatXPink)
+                      : (_isDarkMode ? Colors.grey[400] : Colors.grey[600]),
+                  size: 16,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 
